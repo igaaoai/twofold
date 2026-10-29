@@ -9,7 +9,9 @@ struct AccountList: View {
         let accounts = store.visibleAccounts
         ScrollViewReader { proxy in
             ScrollView {
-                TimelineView(.animation(minimumInterval: 1 / 30)) { context in
+                // Paused while the panel is hidden: it stays in memory, and an unpaused
+                // timeline keeps redrawing at 30 fps in the background.
+                TimelineView(.animation(minimumInterval: 1 / 30, paused: !store.isPresented)) { context in
                     LazyVStack(spacing: 2) {
                         ForEach(accounts) { account in
                             AccountRow(
