@@ -19,5 +19,5 @@ Menu bar 2FA authenticator for macOS 26+, Swift Package (no Xcode project), no d
 - Relato privado de vulnerabilidades ligado; tópicos e descrição configurados.
 - Merges: fazer localmente (`git merge`) e dar push. O merge pelo site do GitHub usa o e-mail pessoal da conta enquanto "Keep my email addresses private" estiver desligado.
 - Versão: só em `Sources/Twofold/Version.swift` (o build.sh copia para o Info.plist). Nova versão: subir a versão, seção nova no CHANGELOG, tag `vX.Y.Z` → o workflow `release.yml` publica o zip.
-- A confirmar: o primeiro CI/Release no runner `macos-26` (estavam na fila no lançamento).
+- CI validado no `macos-26` (08/12/2026, verde). O workflow de Release ainda não rodou nenhuma vez: o GitHub cancelou o job duas vezes por falta de runner macOS arm64 ("capacity constraints"). Na próxima tag, se acontecer de novo: `gh run rerun <id>` mais tarde, ou publicar à mão com `./scripts/release.sh` + `gh release create` (o workflow só atualiza o zip se a release já existir).
 - Falta: imagem de social preview (só pela web, Settings → Social preview), conta Apple Developer para notarizar, backup/exportação criptografada, leitura de QR na tela, importar de outros apps, Homebrew.
