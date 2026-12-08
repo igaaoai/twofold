@@ -49,7 +49,8 @@ final class PanelController: NSObject, NSWindowDelegate {
         // Settings records the global shortcut from the next key press.
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak store] event in
             nonisolated(unsafe) let event = event  // local monitors run on the main thread
-            return MainActor.assumeIsolated { store?.record(event) == true ? nil : event }
+            let consumed = MainActor.assumeIsolated { store?.record(event) == true }
+            return consumed ? nil : event
         }
 
         store.hidePanel = { [weak self] in self?.hide() }

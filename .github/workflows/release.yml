@@ -1,0 +1,27 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Self-test
+        run: swift run -c release SelfTest --skip-keychain
+      - name: Build universal app
+        run: ./scripts/release.sh
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          # Notes: this version's section of the changelog, plus how to open an unsigned app.
+          awk -v v="$version" '$0 ~ "^## " v {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          cat docs/release-footer.md >> notes.md
+          gh release create "$GITHUB_REF_NAME" "build/Twofold-$version.zip" --title "Twofold $version" --notes-file notes.md

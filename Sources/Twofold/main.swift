@@ -47,18 +47,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let args = CommandLine.arguments
             if args.contains("--dark") { NSApp.appearance = NSAppearance(named: .darkAqua) }
             if args.contains("--light") { NSApp.appearance = NSAppearance(named: .aqua) }
+            if args.contains("--backdrop") { Backdrop.show() }
+            let centered = args.contains("--spotlight")
             if let index = args.firstIndex(of: "--show"), index + 1 < args.count {
                 let screen = args[index + 1]
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [store, panel] in
                     guard let store, let panel else { return }
-                    switch screen {
-                    case "spotlight": panel.show(.spotlight)
-                    case "search": store.query = "g"
-                    case "add": store.navigate(.add)
-                    case "key": store.navigate(.addKey)
-                    case "settings": store.navigate(.settings)
-                    case "banner": store.show("Added 3 accounts", .success)
-                    default: break
+                    if centered { panel.show(.spotlight) }
+                    // Change screens on a later tick than opening, as a person would.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + (centered ? 0.5 : 0)) {
+                        switch screen {
+                        case "spotlight": panel.show(.spotlight)
+                        case "search": store.query = "g"
+                        case "add": store.navigate(.add)
+                        case "key": store.navigate(.addKey)
+                        case "settings": store.navigate(.settings)
+                        case "banner": store.show("Added 3 accounts", .success)
+                        default: break
+                        }
                     }
                 }
             }

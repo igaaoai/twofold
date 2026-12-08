@@ -290,9 +290,7 @@ struct SettingsView: View {
         .padding(12 * scale)
     }
 
-    static var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
-    }
+    static var version: String { AppVersion.marketing }
 }
 
 private struct SectionTitle: View {

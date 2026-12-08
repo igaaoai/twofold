@@ -4,7 +4,16 @@ A tiny two-factor authenticator that lives in your Mac's menu bar. Press a short
 
 Built in SwiftUI with Liquid Glass. Free, open source, no account, no network, no tracking.
 
-**Requires macOS 26 (Tahoe) or later.**
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/list-dark.png">
+    <img src="docs/screenshots/list-light.png" alt="Twofold showing a list of accounts with their current codes" width="640">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="https://github.com/igaaoai/twofold/releases/latest"><b>Download for macOS</b></a> · macOS 26 or later · Apple silicon and Intel
+</p>
 
 ## Features
 
@@ -18,7 +27,11 @@ Built in SwiftUI with Liquid Glass. Free, open source, no account, no network, n
 
 ## Install
 
-Twofold isn't notarized yet, so for now you build it yourself. You only need the Command Line Tools, not Xcode:
+1. Download **Twofold-x.y.z.zip** from the [latest release](https://github.com/igaaoai/twofold/releases/latest), unzip it and drag **Twofold** to **Applications**.
+2. Open it. Twofold isn't notarized by Apple yet, so macOS says it can't verify the app. Click **Done**, then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to Twofold. You only do this once.
+3. After you update Twofold, macOS may ask once whether it can use its Keychain item. Choose **Always Allow**.
+
+Prefer to build it yourself? You only need the Command Line Tools, not Xcode:
 
 ```bash
 xcode-select --install          # once, if you don't have them
@@ -27,9 +40,22 @@ cd twofold
 ./scripts/build.sh --install    # builds, copies to ~/Applications and launches
 ```
 
-The app is ad-hoc signed, so the first time (and after each rebuild) macOS asks whether Twofold can use its Keychain item. Choose **Always Allow**.
+Self-built copies are ad-hoc signed, so macOS asks for Keychain access again after each rebuild.
 
 To have it start with your Mac, turn on **Open at Login** in Settings (**⌘,** while the panel is open).
+
+## Screenshots
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/add-dark.png">
+    <img src="docs/screenshots/add-light.png" alt="Add Account: choose a QR image, paste from the clipboard, or enter a setup key" width="420">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-dark.png">
+    <img src="docs/screenshots/settings-light.png" alt="Settings: shortcut, open at login, Spotlight and Touch ID" width="420">
+  </picture>
+</p>
 
 ## Privacy and security
 
@@ -44,7 +70,7 @@ See [SECURITY.md](SECURITY.md) for the details and how to report a vulnerability
 
 ## Uninstall
 
-Quit Twofold (**⌘Q** in the panel), delete `~/Applications/Twofold.app`, then remove its data:
+Quit Twofold (**⌘Q** in the panel), move **Twofold** from Applications to the Trash, then remove its data:
 
 ```bash
 security delete-generic-password -s io.github.igaaoai.twofold.vault   # your accounts, permanently
