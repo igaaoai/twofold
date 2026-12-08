@@ -14,7 +14,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let demo = CommandLine.arguments.contains("--demo")
         if !demo { Migration.run() }
-        store = Store(vault: demo ? MemoryVault(Demo.accounts) : KeychainVault(), indexesSpotlight: !demo)
+        let demoAccounts = CommandLine.arguments.contains("--empty") ? [] : Demo.accounts
+        store = Store(vault: demo ? MemoryVault(demoAccounts) : KeychainVault(), indexesSpotlight: !demo)
         panel = PanelController(store: store, keepOpen: demo)
         store.showToast = { [toast] account, code in toast.show(account: account, code: code) }
 
@@ -41,10 +42,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         store.applyShortcut(store.shortcut)
 
-        if let index = CommandLine.arguments.firstIndex(of: "--snapshot"), index + 1 < CommandLine.arguments.count {
-            Snapshot.render(store: store, to: URL(fileURLWithPath: CommandLine.arguments[index + 1]))
-            NSApp.terminate(nil)
-            return
+        // Screenshots: `Twofold --demo --show settings --dark` opens straight to one screen.
+        if demo {
+            let args = CommandLine.arguments
+            if args.contains("--dark") { NSApp.appearance = NSAppearance(named: .darkAqua) }
+            if args.contains("--light") { NSApp.appearance = NSAppearance(named: .aqua) }
+            if let index = args.firstIndex(of: "--show"), index + 1 < args.count {
+                let screen = args[index + 1]
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [store, panel] in
+                    guard let store, let panel else { return }
+                    switch screen {
+                    case "spotlight": panel.show(.spotlight)
+                    case "search": store.query = "g"
+                    case "add": store.navigate(.add)
+                    case "key": store.navigate(.addKey)
+                    case "settings": store.navigate(.settings)
+                    case "banner": store.show("Added 3 accounts", .success)
+                    default: break
+                    }
+                }
+            }
         }
 
         // Give the menu bar a moment to place the new icon before anchoring to it.

@@ -9,10 +9,10 @@ Built in SwiftUI with Liquid Glass. Free, open source, no account, no network, n
 ## Features
 
 - **Spotlight-style panel:** press **⌥⌘.** from anywhere (you can change it in Settings) and Twofold opens in the middle of the screen. Or click the key icon in the menu bar.
-- **Type, Return, paste:** start typing a service name, press **Return**, and the code is copied. **⌘V** into the app you were in. Press **↓** on an empty search to see every account.
+- **Type, Return, paste:** your accounts are right there. Start typing to filter, use **↑↓** to pick, press **Return**, and the code is copied. **⌘V** into the app you were in.
 - **From macOS Spotlight:** **⌘Space**, type the service name, **Return**. Twofold copies a fresh code and puts you back where you were.
-- **Import from Google Authenticator:** on the phone, go to *Transfer accounts → Export*. Take a photo of the QR code, then use **＋ → Photo** (or copy the image and use **＋ → Paste**). If the export has several QR codes, import each one.
-- **Add by hand:** **＋ → Key** takes a setup key or an `otpauth://` link.
+- **Add accounts** from **Add Account** (**⌘N**): choose a photo or screenshot of a QR code, paste a copied QR image or `otpauth://` link, or type the setup key.
+- **Import from Google Authenticator:** on the phone, go to *Transfer accounts → Export*, take a photo of each QR code, then choose those photos in Twofold.
 - **Edit or delete:** right-click an account. Deleting can be undone from the banner.
 - Supports TOTP with SHA-1, SHA-256 and SHA-512, 6 to 8 digits, any period.
 
@@ -57,6 +57,7 @@ defaults delete io.github.igaaoai.twofold                              # setting
 swift build                      # debug build
 swift run -c release SelfTest    # RFC 6238 vectors, link and export parsing, QR decoding, Keychain migration
 .build/release/Twofold --demo    # fake accounts, never touches the Keychain
+# For screenshots: --show add|key|settings|search|banner|spotlight, --empty, --light/--dark
 ```
 
 The code is split into `TwofoldCore` (accounts, TOTP, import parsing, Keychain vault, no UI) and `Twofold` (the AppKit/SwiftUI app).

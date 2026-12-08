@@ -15,7 +15,10 @@ enum Presentation {
 
 enum Route: Hashable {
     case list
+    /// The ways to add an account.
     case add
+    /// Typing a setup key by hand.
+    case addKey
     case edit(UUID)
     case settings
 }
@@ -48,7 +51,6 @@ final class Draft {
 final class Store {
     private(set) var accounts: [Account] = []
     var route: Route = .list
-    var showingAddActions = false
     var query = "" {
         didSet {
             if query.lowercased().hasPrefix("otpauth") {
@@ -56,12 +58,9 @@ final class Store {
                 query = ""
                 importText(text)
             }
-            if query.isEmpty { browsing = false }
             selection = visibleAccounts.first?.id
         }
     }
-    /// The panel opens as just a search field; ↓ on an empty search browses everything.
-    var browsing = false
     var selection: UUID?
     let draft = Draft()
     var copiedID: UUID?
@@ -155,7 +154,7 @@ final class Store {
     }
 
     var visibleAccounts: [Account] {
-        query.isEmpty && !browsing ? [] : filtered
+        filtered
     }
 
     func account(_ id: UUID) -> Account? { accounts.first { $0.id == id } }
@@ -167,10 +166,8 @@ final class Store {
             isLocked = true
         }
         route = .list
-        showingAddActions = false
         query = ""
-        browsing = false
-        selection = nil
+        selection = visibleAccounts.first?.id
         openCount += 1
         if isLocked { unlock() }
     }
@@ -204,13 +201,10 @@ final class Store {
     /// Escape steps back one level; returns false when there is nothing left to close but the panel.
     func handleEscape() -> Bool {
         withAnimation(.smooth(duration: 0.3)) {
-            if showingAddActions {
-                showingAddActions = false
-            } else if route != .list {
-                route = .list
-            } else if !query.isEmpty || browsing {
+            if route != .list {
+                back()
+            } else if !query.isEmpty {
                 query = ""
-                browsing = false
             } else {
                 return false
             }
@@ -236,18 +230,18 @@ final class Store {
 
     func navigate(_ route: Route) {
         withAnimation(.spring(duration: 0.4, bounce: 0.18)) {
-            showingAddActions = false
             self.route = route
         }
+    }
+
+    /// One level up: the key form goes back to the add options, everything else to the list.
+    func back() {
+        navigate(route == .addKey ? .add : .list)
     }
 
     // MARK: Codes
 
     func moveSelection(_ delta: Int) {
-        if query.isEmpty && !browsing {
-            guard delta > 0 else { return }
-            withAnimation(.spring(duration: 0.42, bounce: 0.18)) { browsing = true }
-        }
         let list = visibleAccounts
         guard !list.isEmpty else { return }
         let current = list.firstIndex { $0.id == selection } ?? (delta > 0 ? -1 : list.count)
@@ -410,7 +404,6 @@ final class Store {
     // MARK: Import
 
     func chooseImages() {
-        showingAddActions = false
         hidePanel()
         NSApp.activate()
         let open = NSOpenPanel()
@@ -428,7 +421,6 @@ final class Store {
     }
 
     func importFromPasteboard() {
-        showingAddActions = false
         let pasteboard = NSPasteboard.general
         if let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty {
             importImages(urls)
@@ -473,8 +465,8 @@ final class Store {
         withAnimation(.spring(duration: 0.45, bounce: 0.2)) {
             accounts += added
             route = .list
-            showingAddActions = false
             query = ""
+            if let first = added.first { selection = first.id }
         }
         if !added.isEmpty { persist() }
 
