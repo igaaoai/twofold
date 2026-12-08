@@ -175,7 +175,7 @@ struct SettingsView: View {
                 Toggle("", isOn: $store.spotlightEnabled).labelsHidden()
             }
             SettingRow(symbol: "keyboard", tint: .blue, title: "Open Twofold") {
-                KeyCaps(keys: ["⌘", "."])
+                ShortcutButton()
             }
 
             Divider().padding(.vertical, 6).padding(.horizontal, 10)
@@ -220,6 +220,40 @@ private struct SettingRow<Accessory: View>: View {
         .padding(.horizontal, 10)
         .frame(height: 44)
         .contentShape(.rect)
+    }
+}
+
+/// Click, then press the new shortcut. Escape cancels; Delete turns the shortcut off.
+private struct ShortcutButton: View {
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        Button {
+            store.isRecordingShortcut.toggle()
+        } label: {
+            Group {
+                if store.isRecordingShortcut {
+                    Text("Press keys…")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.tint)
+                        .padding(.horizontal, 6)
+                        .frame(minHeight: 20)
+                        .background(.tint.opacity(0.12), in: .rect(cornerRadius: 5, style: .continuous))
+                } else if let shortcut = store.shortcut {
+                    KeyCaps(keys: shortcut.symbols)
+                } else {
+                    Text("Off")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 6)
+                        .frame(minHeight: 20)
+                        .background(.primary.opacity(0.07), in: .rect(cornerRadius: 5, style: .continuous))
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help("Click, then press a shortcut with ⌘, ⌥ or ⌃. Delete turns it off.")
     }
 }
 

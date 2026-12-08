@@ -77,5 +77,24 @@ do {
     check(false, "QR failed: \(error)")
 }
 
+print("Keychain vault migration")
+if CommandLine.arguments.contains("--skip-keychain") {
+    print("  – skipped")
+} else {
+    let suffix = UUID().uuidString
+    let oldVault = KeychainVault(service: "io.github.igaaoai.twofold.selftest.old.\(suffix)", legacyServices: [])
+    let newVault = KeychainVault(service: "io.github.igaaoai.twofold.selftest.new.\(suffix)", legacyServices: ["io.github.igaaoai.twofold.selftest.old.\(suffix)"])
+    defer { oldVault.destroy(); newVault.destroy() }
+    do {
+        let accounts = [Account(issuer: "Test", name: "self", secret: helloSecret)]
+        try oldVault.save(accounts)
+        check(try newVault.load() == accounts, "reads the old item into the new one")
+        check(try oldVault.load().isEmpty, "removes the old item after copying")
+        check(try newVault.load() == accounts, "new item persists")
+    } catch {
+        check(false, "keychain failed: \(error)")
+    }
+}
+
 print(failures == 0 ? "\nAll checks passed." : "\n\(failures) check(s) failed.")
 exit(failures == 0 ? 0 : 1)

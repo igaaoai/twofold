@@ -7,7 +7,7 @@
     <key>CFBundleDisplayName</key>
     <string>Twofold</string>
     <key>CFBundleIdentifier</key>
-    <string>local.twofold.app</string>
+    <string>io.github.igaaoai.twofold</string>
     <key>CFBundleExecutable</key>
     <string>Twofold</string>
     <key>CFBundlePackageType</key>

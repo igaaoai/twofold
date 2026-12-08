@@ -46,6 +46,12 @@ final class PanelController: NSObject, NSWindowDelegate {
         panel.onPasteNonText = { [weak store] in store?.importFromPasteboard() }
         panel.onCommand = { [weak store] key in store?.handleCommand(key) ?? false }
 
+        // Settings records the global shortcut from the next key press.
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak store] event in
+            nonisolated(unsafe) let event = event  // local monitors run on the main thread
+            return MainActor.assumeIsolated { store?.record(event) == true ? nil : event }
+        }
+
         store.hidePanel = { [weak self] in self?.hide() }
         store.showPanel = { [weak self, weak store] in self?.show(store?.presentation ?? .menuBar) }
     }
@@ -141,7 +147,7 @@ final class PanelController: NSObject, NSWindowDelegate {
 }
 
 /// Borderless, non-activating: it takes the keyboard without stealing focus from the app
-/// you're in, so ⌘. → type → Return → ⌘V never leaves that app.
+/// you're in, so shortcut → type → Return → ⌘V never leaves that app.
 final class GlassPanel: NSPanel {
     var onCancel: (() -> Void)?
     var onPasteNonText: (() -> Void)?

@@ -1,5 +1,4 @@
 import AppKit
-import Carbon.HIToolbox
 import CoreSpotlight
 import TwofoldCore
 
@@ -14,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let demo = CommandLine.arguments.contains("--demo")
+        if !demo { Migration.run() }
         store = Store(vault: demo ? MemoryVault(Demo.accounts) : KeychainVault(), indexesSpotlight: !demo)
         panel = PanelController(store: store, keepOpen: demo)
         store.showToast = { [toast] account, code in toast.show(account: account, code: code) }
@@ -27,10 +27,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         previousApp = NSWorkspace.shared.frontmostApplication
 
-        // ⌘. opens it in the middle of the screen, like Spotlight.
-        hotKey = HotKey(keyCode: kVK_ANSI_Period, modifiers: cmdKey) { [weak self] in
-            self?.panel.toggle(.spotlight)
+        // The global shortcut (⌥⌘. by default) opens it in the middle of the screen, like Spotlight.
+        store.applyShortcut = { [weak self] shortcut in
+            guard let self else { return }
+            self.hotKey = nil
+            guard let shortcut else { return }
+            self.hotKey = HotKey(keyCode: shortcut.keyCode, modifiers: shortcut.modifiers) { [weak self] in
+                self?.panel.toggle(.spotlight)
+            }
+            if self.hotKey?.isRegistered == false {
+                self.store.show("\(shortcut.symbols.joined()) is taken by another app. Pick another in Settings.", .error)
+            }
         }
+        store.applyShortcut(store.shortcut)
 
         if let index = CommandLine.arguments.firstIndex(of: "--snapshot"), index + 1 < CommandLine.arguments.count {
             Snapshot.render(store: store, to: URL(fileURLWithPath: CommandLine.arguments[index + 1]))

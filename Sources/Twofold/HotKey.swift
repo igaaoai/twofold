@@ -6,6 +6,7 @@ final class HotKey {
     nonisolated(unsafe) private static var action: (() -> Void)?
     private var hotKeyRef: EventHotKeyRef?
     private var handlerRef: EventHandlerRef?
+    private(set) var isRegistered = false
 
     init(keyCode: Int, modifiers: Int, action: @escaping () -> Void) {
         HotKey.action = action
@@ -17,7 +18,8 @@ final class HotKey {
 
         let id = EventHotKeyID(signature: OSType(0x5457_4F46), id: 1)  // 'TWOF'
         let status = RegisterEventHotKey(UInt32(keyCode), UInt32(modifiers), id, GetApplicationEventTarget(), 0, &hotKeyRef)
-        NSLog("Twofold: global shortcut %@", status == noErr ? "registered" : "failed (\(status))")
+        isRegistered = status == noErr
+        NSLog("Twofold: global shortcut %@", isRegistered ? "registered" : "failed (\(status))")
     }
 
     deinit {
