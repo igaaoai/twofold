@@ -67,7 +67,7 @@ private struct ToastView: View {
         Group {
             if let account = model.account {
                 HStack(spacing: 14) {
-                    Monogram(seed: account.displayIssuer)
+                    IconTile(seed: account.displayIssuer, side: 36)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(account.displayIssuer)
                             .font(.system(size: 13, weight: .semibold))

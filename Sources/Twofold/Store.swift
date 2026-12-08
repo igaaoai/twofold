@@ -7,7 +7,7 @@ import SwiftUI
 import TwofoldCore
 import UniformTypeIdentifiers
 
-/// Under the menu bar icon, or centered on screen like Spotlight (from ⌘.).
+/// Under the menu bar icon, or centered on screen like Spotlight (from the global shortcut).
 enum Presentation {
     case menuBar
     case spotlight
@@ -15,7 +15,10 @@ enum Presentation {
 
 enum Route: Hashable {
     case list
+    /// The ways to add an account.
     case add
+    /// Typing a setup key by hand.
+    case addKey
     case edit(UUID)
     case settings
 }
@@ -48,7 +51,6 @@ final class Draft {
 final class Store {
     private(set) var accounts: [Account] = []
     var route: Route = .list
-    var showingAddActions = false
     var query = "" {
         didSet {
             if query.lowercased().hasPrefix("otpauth") {
@@ -56,12 +58,9 @@ final class Store {
                 query = ""
                 importText(text)
             }
-            if query.isEmpty { browsing = false }
             selection = visibleAccounts.first?.id
         }
     }
-    /// The panel opens as just a search field; ↓ on an empty search browses everything.
-    var browsing = false
     var selection: UUID?
     let draft = Draft()
     var copiedID: UUID?
@@ -97,6 +96,26 @@ final class Store {
         }
     }
 
+    /// The global shortcut; nil turns it off.
+    var shortcut: Shortcut? {
+        didSet {
+            if let shortcut, let data = try? JSONEncoder().encode(shortcut) {
+                UserDefaults.standard.set(data, forKey: "shortcut")
+                UserDefaults.standard.removeObject(forKey: "shortcutDisabled")
+            } else {
+                UserDefaults.standard.removeObject(forKey: "shortcut")
+                UserDefaults.standard.set(true, forKey: "shortcutDisabled")
+            }
+            applyShortcut(shortcut)
+        }
+    }
+
+    /// While true the next key press becomes the shortcut, and the current one is paused so it can be pressed again.
+    var isRecordingShortcut = false {
+        didSet { applyShortcut(isRecordingShortcut ? nil : shortcut) }
+    }
+
+    @ObservationIgnored var applyShortcut: (Shortcut?) -> Void = { _ in }
     @ObservationIgnored var hidePanel: () -> Void = {}
     @ObservationIgnored var showToast: (Account, String) -> Void = { _, _ in }
     @ObservationIgnored private let indexesSpotlight: Bool
@@ -111,6 +130,11 @@ final class Store {
         requireAuth = UserDefaults.standard.bool(forKey: "requireAuth")
         spotlightEnabled = UserDefaults.standard.object(forKey: "spotlightEnabled") as? Bool ?? true
         launchAtLogin = SMAppService.mainApp.status == .enabled
+        if UserDefaults.standard.bool(forKey: "shortcutDisabled") {
+            shortcut = nil
+        } else {
+            shortcut = UserDefaults.standard.data(forKey: "shortcut").flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) } ?? .standard
+        }
         do {
             accounts = try vault.load()
         } catch {
@@ -130,7 +154,7 @@ final class Store {
     }
 
     var visibleAccounts: [Account] {
-        query.isEmpty && !browsing ? [] : filtered
+        filtered
     }
 
     func account(_ id: UUID) -> Account? { accounts.first { $0.id == id } }
@@ -142,28 +166,45 @@ final class Store {
             isLocked = true
         }
         route = .list
-        showingAddActions = false
         query = ""
-        browsing = false
-        selection = nil
+        selection = visibleAccounts.first?.id
         openCount += 1
         if isLocked { unlock() }
     }
 
     func panelDidHide() {
         hiddenAt = .now
+        if isRecordingShortcut { isRecordingShortcut = false }
+    }
+
+    /// Settings: the key press recorded for the global shortcut. Escape cancels, Delete turns it off.
+    func record(_ event: NSEvent) -> Bool {
+        guard isRecordingShortcut else { return false }
+        let plain = event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty
+        switch Int(event.keyCode) {
+        case 53 where plain:  // Escape
+            isRecordingShortcut = false
+        case 51 where plain, 117 where plain:  // Delete, Forward Delete
+            isRecordingShortcut = false
+            shortcut = nil
+        default:
+            guard let recorded = Shortcut(event: event) else {
+                NSSound.beep()
+                return true
+            }
+            isRecordingShortcut = false
+            shortcut = recorded
+        }
+        return true
     }
 
     /// Escape steps back one level; returns false when there is nothing left to close but the panel.
     func handleEscape() -> Bool {
         withAnimation(.smooth(duration: 0.3)) {
-            if showingAddActions {
-                showingAddActions = false
-            } else if route != .list {
-                route = .list
-            } else if !query.isEmpty || browsing {
+            if route != .list {
+                back()
+            } else if !query.isEmpty {
                 query = ""
-                browsing = false
             } else {
                 return false
             }
@@ -189,18 +230,18 @@ final class Store {
 
     func navigate(_ route: Route) {
         withAnimation(.spring(duration: 0.4, bounce: 0.18)) {
-            showingAddActions = false
             self.route = route
         }
+    }
+
+    /// One level up: the key form goes back to the add options, everything else to the list.
+    func back() {
+        navigate(route == .addKey ? .add : .list)
     }
 
     // MARK: Codes
 
     func moveSelection(_ delta: Int) {
-        if query.isEmpty && !browsing {
-            guard delta > 0 else { return }
-            withAnimation(.spring(duration: 0.42, bounce: 0.18)) { browsing = true }
-        }
         let list = visibleAccounts
         guard !list.isEmpty else { return }
         let current = list.firstIndex { $0.id == selection } ?? (delta > 0 ? -1 : list.count)
@@ -363,7 +404,6 @@ final class Store {
     // MARK: Import
 
     func chooseImages() {
-        showingAddActions = false
         hidePanel()
         NSApp.activate()
         let open = NSOpenPanel()
@@ -381,7 +421,6 @@ final class Store {
     }
 
     func importFromPasteboard() {
-        showingAddActions = false
         let pasteboard = NSPasteboard.general
         if let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !urls.isEmpty {
             importImages(urls)
@@ -426,8 +465,8 @@ final class Store {
         withAnimation(.spring(duration: 0.45, bounce: 0.2)) {
             accounts += added
             route = .list
-            showingAddActions = false
             query = ""
+            if let first = added.first { selection = first.id }
         }
         if !added.isEmpty { persist() }
 

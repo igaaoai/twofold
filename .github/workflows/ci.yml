@@ -1,0 +1,19 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: swift build -c release
+      - name: Self-test
+        # The runner's keychain can't be relied on, so the Keychain checks run locally only.
+        run: swift run -c release SelfTest --skip-keychain
+      - name: App bundle
+        run: ./scripts/build.sh
