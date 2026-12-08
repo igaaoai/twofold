@@ -13,10 +13,11 @@ Menu bar 2FA authenticator for macOS 26+, Swift Package (no Xcode project), no d
 
 ## Estado atual
 
-08/12/2026 — versão 1.1.0:
-- Feito: interface nova, atalho configurável, novo bundle ID com migração (testada na instalação real), licença MIT, SECURITY/CONTRIBUTING/CHANGELOG, README com screenshots (`docs/screenshots/`) e instruções de download.
-- Feito: build universal (`scripts/build.sh --universal`), `scripts/release.sh` gera `build/Twofold-<versão>.zip`; workflow `release.yml` publica a release ao criar tag `v*`.
-- Feito: histórico reescrito para o e-mail noreply do GitHub (force push único, autorizado em 08/12/2026); este repo usa `user.email` noreply localmente.
-- Versão: só em `Sources/Twofold/Version.swift` (o build.sh copia para o Info.plist).
-- App sem notarização: quem baixa precisa de "Abrir Mesmo Assim" (explicado no README e nas notas da release).
-- Falta: imagem de social preview no GitHub (só pela web), conta Apple Developer para notarizar, backup/exportação criptografada, leitura de QR na tela, importar de outros apps, Homebrew.
+08/12/2026 — **público**, versão 1.1.0 lançada:
+- Repo `igaaoai/twofold` público (recriado limpo em 08/12/2026, só com commits no e-mail noreply). O repo antigo ficou privado e arquivado como `igaaoai/twofold-archive-2026-12`.
+- Release v1.1.0 publicada com `Twofold-1.1.0.zip` (universal, sem notarização, testado: baixa, assinatura ad-hoc válida, abre).
+- Relato privado de vulnerabilidades ligado; tópicos e descrição configurados.
+- Merges: fazer localmente (`git merge`) e dar push. O merge pelo site do GitHub usa o e-mail pessoal da conta enquanto "Keep my email addresses private" estiver desligado.
+- Versão: só em `Sources/Twofold/Version.swift` (o build.sh copia para o Info.plist). Nova versão: subir a versão, seção nova no CHANGELOG, tag `vX.Y.Z` → o workflow `release.yml` publica o zip.
+- A confirmar: o primeiro CI/Release no runner `macos-26` (estavam na fila no lançamento).
+- Falta: imagem de social preview (só pela web, Settings → Social preview), conta Apple Developer para notarizar, backup/exportação criptografada, leitura de QR na tela, importar de outros apps, Homebrew.
